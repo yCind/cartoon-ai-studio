@@ -1,0 +1,94 @@
+{
+  "styles": [
+    {
+      "id": "2d_cartoon",
+      "name_en": "2D Cartoon",
+      "name_ar": "كرتون ثنائي الأبعاد",
+      "description_en": "Crisp outlines, vibrant cel shading, expressive squash-and-stretch poses.",
+      "description_ar": "خطوط واضحة وألوان زاهية وحركات تعبيرية مرنة.",
+      "prompt_suffix": "original 2D hand-drawn cartoon animation frame, clean dark ink outlines, vibrant cel shading, expressive faces, soft painted background",
+      "negative_prompt": "photorealistic, copyrighted characters, watermark, blurry, text overlay, deformed hands"
+    },
+    {
+      "id": "3d_cartoon",
+      "name_en": "3D Cartoon",
+      "name_ar": "كرتون ثلاثي الأبعاد",
+      "description_en": "Stylized smooth 3D shapes, warm global illumination, playful proportions.",
+      "description_ar": "أشكال ثلاثية الأبعاد ناعمة وإضاءة دافئة ونسب مرحة.",
+      "prompt_suffix": "original stylized 3D cartoon render, smooth rounded surfaces, warm global illumination, rich textures, charming proportions, cinema lighting",
+      "negative_prompt": "flat 2D sketch, copyrighted characters, uncanny valley, watermark, grainy"
+    },
+    {
+      "id": "pixar_inspired_3d",
+      "name_en": "Original Cinematic 3D",
+      "name_ar": "أنيميشن ثلاثي الأبعاد سينمائي",
+      "description_en": "Feature-film inspired original 3D look with soft subsurface skin and depth of field.",
+      "description_ar": "طابع سينمائي أصلي ثلاثي الأبعاد مع إضاءة ناعمة وعمق ميدان.",
+      "prompt_suffix": "original feature-film quality stylized 3D animation still, subsurface scattering, volumetric rim light, shallow depth of field, lush detailed environment, emotionally expressive original design",
+      "negative_prompt": "existing movie characters, brand logos, watermark, low poly, harsh noise"
+    },
+    {
+      "id": "anime",
+      "name_en": "Anime",
+      "name_ar": "أنمي",
+      "description_en": "Dynamic angles, luminous skies, detailed eyes, painted atmospheric backdrops.",
+      "description_ar": "زوايا ديناميكية وسماء مضيئة وعيون تفصيلية وخلفيات فنية.",
+      "prompt_suffix": "original anime illustration frame, expressive detailed eyes, crisp line art, atmospheric golden hour sky, painterly background art, cinematic composition",
+      "negative_prompt": "copyrighted anime characters, 3D CGI, watermark, blurry lines"
+    },
+    {
+      "id": "classic_storybook_2d",
+      "name_en": "Original Storybook 2D",
+      "name_ar": "كرتون قصصي كلاسيكي أصلي",
+      "description_en": "Warm theatrical 2D animation aesthetic with sweeping painted backgrounds.",
+      "description_ar": "جمالية رسوم متحركة ثنائية الأبعاد دافئة بخلفيات مرسومة بعناية.",
+      "prompt_suffix": "original classic theatrical 2D animated film style, graceful fluid linework, rich hand-painted gouache backgrounds, magical warm lighting, timeless storybook charm",
+      "negative_prompt": "copyrighted characters, princess franchise clones, watermark, harsh neon"
+    },
+    {
+      "id": "watercolor",
+      "name_en": "Watercolor Animation",
+      "name_ar": "ألوان مائية",
+      "description_en": "Delicate translucent washes, cold-press paper texture, gentle dreamy edges.",
+      "description_ar": "تدرجات مائية شفافة وملمس ورق ناعم وحواف حالمة.",
+      "prompt_suffix": "hand-painted watercolor cartoon animation frame, translucent pigment washes, textured cold-press paper grain, soft ink contours, whimsical storybook palette",
+      "negative_prompt": "glossy plastic 3D, sharp digital vector, watermark, dark muddy colors"
+    },
+    {
+      "id": "comic_book",
+      "name_en": "Comic Book",
+      "name_ar": "قصة مصورة (كوميك)",
+      "description_en": "Bold ink shadows, subtle halftone shading, energetic action framing.",
+      "description_ar": "ظلال حبر جريئة وتظليل نقطي وتأطير حركي حماسي.",
+      "prompt_suffix": "original comic book animation art, bold dynamic ink contours, subtle halftone dot texture, saturated pop-art color palette, dramatic camera framing",
+      "negative_prompt": "speech bubbles, embedded text, copyrighted superheroes, watermark, blurry"
+    },
+    {
+      "id": "kids_educational",
+      "name_en": "Children's Educational",
+      "name_ar": "تعليمي للأطفال",
+      "description_en": "Clear friendly shapes, bright high-contrast colors, calm easy-to-follow framing.",
+      "description_ar": "أشكال ودودة واضحة وألوان مشرقة وتكوين سهل الفهم للأطفال.",
+      "prompt_suffix": "friendly children's educational cartoon illustration, simple geometric rounded shapes, bright cheerful palette, clutter-free clean background, warm inviting lighting",
+      "negative_prompt": "scary imagery, dark horror lighting, text overlays, watermark, cluttered noise"
+    },
+    {
+      "id": "realistic_3d",
+      "name_en": "Realistic 3D Animation",
+      "name_ar": "ثلاثي الأبعاد واقعي",
+      "description_en": "Detailed physical materials, natural lighting, stylized-realistic characters.",
+      "description_ar": "خامات واقعية دقيقة وإضاءة طبيعية وشخصيات متقنة.",
+      "prompt_suffix": "high-detail realistic 3D animation frame, physically based materials, natural daylight, cinematic composition, subtle fur and fabric detail",
+      "negative_prompt": "flat cartoon, low resolution, watermark, distorted anatomy"
+    },
+    {
+      "id": "clay_animation",
+      "name_en": "Clay Animation",
+      "name_ar": "أنيميشن الصلصال",
+      "description_en": "Stop-motion sculpted plasticine feel with tiny fingerprints and miniature sets.",
+      "description_ar": "إحساس إيقاف الحركة بالصلصال المنحوت وإضاءة مجسمات مصغرة.",
+      "prompt_suffix": "stop-motion clay animation still, handcrafted plasticine character textures with subtle thumbprints, miniature tabletop set, warm studio softbox lighting, tactile charm",
+      "negative_prompt": "flat digital drawing, glossy anime, watermark, CGI blur"
+    }
+  ]
+}

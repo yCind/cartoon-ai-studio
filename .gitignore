@@ -1,0 +1,26 @@
+# Secrets and local configuration
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Runtime database & generated media
+storage/*
+!storage/.gitkeep
+
+# Logs and temporary files
+*.log
+tmp/
+.pytest_cache/
+
+# Android / Termux / OS clutter
+.DS_Store
+Thumbs.db
+*.swp

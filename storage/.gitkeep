@@ -1,0 +1,3 @@
+# Cartoon AI Studio storage directory
+# Runtime SQLite DB, characters, audio, scene renders, and MP4 exports live here.
+# Contents are ignored by Git to keep your repository clean.

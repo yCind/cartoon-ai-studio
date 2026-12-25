@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Cartoon AI Studio">
+  <rect width="128" height="128" rx="28" fill="#14191f"/>
+  <rect x="20" y="34" width="88" height="64" rx="14" fill="#1f2730" stroke="#f59e0b" stroke-width="4"/>
+  <path d="M20 48 L108 48" stroke="#f59e0b" stroke-width="4"/>
+  <path d="M34 34 L46 48 M58 34 L70 48 M82 34 L94 48" stroke="#f59e0b" stroke-width="4"/>
+  <polygon points="54,61 54,87 78,74" fill="#2dd4bf"/>
+</svg>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Cartoon AI Studio — Free-first, Termux-friendly modular AI cartoon video creation studio." />
+  <meta name="theme-color" content="#161c24" />
+  <title>Cartoon AI Studio</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/assets/icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Cartoon AI Studio</h1>
+          <p class="brand-sub" data-i18n="appSub">Termux &bull; Free-First &bull; MVP</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="active-project-badge" class="active-badge hidden"></span>
+        <button id="lang-toggle" class="btn btn-ghost btn-sm" type="button" aria-label="Switch Language">
+          العربية
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <nav class="nav-rail" aria-label="Studio navigation">
+        <button class="nav-btn active" data-view="projects" type="button">
+          <span class="nav-label" data-i18n="navProjects">Projects</span>
+        </button>
+        <button class="nav-btn" data-view="storyboard" type="button">
+          <span class="nav-label" data-i18n="navStoryboard">Storyboard</span>
+        </button>
+        <button class="nav-btn" data-view="characters" type="button">
+          <span class="nav-label" data-i18n="navCharacters">Characters</span>
+        </button>
+        <button class="nav-btn" data-view="providers" type="button">
+          <span class="nav-label" data-i18n="navProviders">Engines & Queue</span>
+        </button>
+        <button class="nav-btn" data-view="export" type="button">
+          <span class="nav-label" data-i18n="navExport">Export</span>
+        </button>
+      </nav>
+
+      <main class="main-content">
+        <!-- Toast feedback -->
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- VIEW: PROJECTS -->
+        <section id="view-projects" class="view active">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="projectsHeading">Create & Manage Projects</h2>
+              <p class="muted" data-i18n="projectsDesc">Pick an exact target duration and animation style. Scenes are always split to match your exact length.</p>
+            </div>
+          </div>
+
+          <form id="project-form" class="panel form-grid">
+            <div class="field span-2">
+              <label for="proj-title" data-i18n="lblTitle">Project Title</label>
+              <input id="proj-title" type="text" required placeholder="The Rabbit & the Friendly Dragon" />
+            </div>
+
+            <div class="field span-2">
+              <label for="proj-idea" data-i18n="lblIdea">Story Idea / Prompt</label>
+              <textarea id="proj-idea" rows="3" placeholder="A little rabbit discovers a magical forest and meets a friendly dragon who forgot how to sparkle..."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="proj-style" data-i18n="lblStyle">Animation Style</label>
+              <select id="proj-style"></select>
+            </div>
+
+            <div class="field">
+              <label for="proj-language" data-i18n="lblLanguage">Story Language</label>
+              <select id="proj-language">
+                <option value="en">English</option>
+                <option value="ar">العربية (Arabic)</option>
+                <option value="fr">Français (French)</option>
+              </select>
+            </div>
+
+            <div class="field span-2">
+              <label data-i18n="lblDuration">Exact Target Duration</label>
+              <div class="chip-row" id="duration-chips">
+                <button type="button" class="chip" data-sec="15">15s</button>
+                <button type="button" class="chip" data-sec="30">30s</button>
+                <button type="button" class="chip active" data-sec="60">1 min</button>
+                <button type="button" class="chip" data-sec="180">3 min</button>
+                <button type="button" class="chip" data-sec="300">5 min</button>
+                <button type="button" class="chip" data-sec="600">10 min</button>
+                <button type="button" class="chip" data-sec="1200">20 min</button>
+              </div>
+              <div class="inline-row">
+                <input id="proj-duration" type="number" min="5" max="7200" value="60" />
+                <span class="muted" id="duration-preview-text"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="proj-aspect" data-i18n="lblAspect">Aspect Ratio</label>
+              <select id="proj-aspect">
+                <option value="16:9">16:9 (YouTube)</option>
+                <option value="9:16">9:16 (Shorts / TikTok)</option>
+                <option value="1:1">1:1 (Square)</option>
+                <option value="4:3">4:3 (Classic)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="proj-resolution" data-i18n="lblResolution">Resolution</label>
+              <select id="proj-resolution">
+                <option value="720p">720p (Termux fast)</option>
+                <option value="1080p">1080p (Full HD)</option>
+              </select>
+            </div>
+
+            <div class="field span-2">
+              <label for="proj-custom-style" data-i18n="lblCustomStyle">Custom Style Notes (Optional)</label>
+              <input id="proj-custom-style" type="text" placeholder="warm sunset colors, soft rim lighting, hand-inked contours..." />
+            </div>
+
+            <div class="form-actions span-2">
+              <button type="submit" class="btn btn-primary" data-i18n="btnCreateProject">Create Project</button>
+            </div>
+          </form>
+
+          <div class="subsection-head">
+            <h3 data-i18n="myProjectsHeading">My Projects</h3>
+          </div>
+          <div id="projects-list" class="list-stack"></div>
+        </section>
+
+        <!-- VIEW: STORYBOARD -->
+        <section id="view-storyboard" class="view">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="storyboardHeading">Storyboard & Scene Editor</h2>
+              <p class="muted" data-i18n="storyboardDesc">Generate an exact-duration storyboard and edit individual scenes without regenerating everything.</p>
+            </div>
+          </div>
+
+          <div id="storyboard-empty" class="panel empty-state">
+            <p data-i18n="selectProjectFirst">Select or create a project first to build its storyboard.</p>
+          </div>
+
+          <div id="storyboard-workspace" class="hidden">
+            <div class="panel duration-bar">
+              <div>
+                <div class="meta-label" data-i18n="lblTargetVsActual">Target vs Planned Duration</div>
+                <div class="duration-stat">
+                  <span id="sb-target-sec">0s</span> / <strong id="sb-actual-sec">0s</strong>
+                  <span id="sb-exact-tag" class="status-tag"></span>
+                </div>
+              </div>
+              <div class="toolbar">
+                <button id="btn-gen-storyboard" class="btn btn-primary" type="button" data-i18n="btnGenerateStoryboard">Generate Storyboard</button>
+                <button id="btn-add-scene" class="btn btn-secondary" type="button" data-i18n="btnAddScene">+ Add Scene</button>
+              </div>
+            </div>
+
+            <div class="panel" id="sb-char-picker-panel">
+              <div class="meta-label" data-i18n="lblCastCharacters">Cast Characters for Consistency</div>
+              <div id="sb-character-chips" class="chip-row"></div>
+            </div>
+
+            <div id="scenes-list" class="list-stack"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: CHARACTERS -->
+        <section id="view-characters" class="view">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="charactersHeading">Character Studio</h2>
+              <p class="muted" data-i18n="charactersDesc">Save reusable original characters with locked visual identity tokens and fixed seeds across all scenes.</p>
+            </div>
+          </div>
+
+          <form id="character-form" class="panel form-grid">
+            <div class="field">
+              <label for="char-name" data-i18n="lblCharName">Character Name</label>
+              <input id="char-name" type="text" required placeholder="Bramble" />
+            </div>
+            <div class="field">
+              <label for="char-species" data-i18n="lblCharSpecies">Species / Type</label>
+              <input id="char-species" type="text" value="young curious rabbit" />
+            </div>
+            <div class="field">
+              <label for="char-proportions" data-i18n="lblCharProportions">Body Proportions</label>
+              <input id="char-proportions" type="text" value="small stylized cartoon, big expressive ears" />
+            </div>
+            <div class="field">
+              <label for="char-face" data-i18n="lblCharFace">Facial Features</label>
+              <input id="char-face" type="text" placeholder="round amber eyes, tiny pink nose, freckled cheeks" />
+            </div>
+            <div class="field">
+              <label for="char-hair" data-i18n="lblCharHair">Hair / Fur</label>
+              <input id="char-hair" type="text" placeholder="soft cream fur with cinnamon ear tips" />
+            </div>
+            <div class="field">
+              <label for="char-clothing" data-i18n="lblCharClothing">Clothing & Accessories</label>
+              <input id="char-clothing" type="text" placeholder="teal scarf, worn brown satchel" />
+            </div>
+            <div class="field">
+              <label for="char-palette" data-i18n="lblCharPalette">Signature Colors</label>
+              <input id="char-palette" type="text" placeholder="cream, warm amber, teal" />
+            </div>
+            <div class="field">
+              <label for="char-voice" data-i18n="lblCharVoice">Voice Profile</label>
+              <select id="char-voice"></select>
+            </div>
+            <div class="field">
+              <label for="char-expression" data-i18n="lblCharExpr">Default Expression</label>
+              <input id="char-expression" type="text" value="cheerful and curious" />
+            </div>
+            <div class="field">
+              <label for="char-seed" data-i18n="lblCharSeed">Identity Seed</label>
+              <input id="char-seed" type="number" min="1" value="1042" />
+            </div>
+            <div class="form-actions span-2">
+              <button type="submit" class="btn btn-primary" data-i18n="btnSaveCharacter">Save Character</button>
+            </div>
+          </form>
+
+          <div class="subsection-head">
+            <h3 data-i18n="savedCharsHeading">Saved Character Library</h3>
+          </div>
+          <div id="characters-list" class="list-stack"></div>
+        </section>
+
+        <!-- VIEW: PROVIDERS & QUEUE -->
+        <section id="view-providers" class="view">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="providersHeading">AI Engines & Generation Queue</h2>
+              <p class="muted" data-i18n="providersDesc">Transparent status of what runs on your Android phone versus optional free APIs or external GPU servers.</p>
+            </div>
+          </div>
+
+          <div class="panel queue-launcher">
+            <div class="field">
+              <label for="queue-provider" data-i18n="lblQueueProvider">Test Queue With Provider</label>
+              <select id="queue-provider"></select>
+            </div>
+            <button id="btn-enqueue-jobs" class="btn btn-primary" type="button" data-i18n="btnQueueActive">Queue Active Project Scenes</button>
+          </div>
+
+          <div class="subsection-head">
+            <h3 data-i18n="engineCatalogHeading">Configured & Available Engines</h3>
+          </div>
+          <div id="providers-list" class="provider-grid"></div>
+
+          <div class="subsection-head">
+            <h3 data-i18n="jobQueueHeading">Generation Queue History</h3>
+          </div>
+          <div id="jobs-list" class="list-stack"></div>
+        </section>
+
+        <!-- VIEW: EXPORT CENTER -->
+        <section id="view-export" class="view">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="exportHeading">Export Center (FFmpeg)</h2>
+              <p class="muted" data-i18n="exportDesc">Review exact duration compliance, output resolution, and clip chunking before assembling MP4.</p>
+            </div>
+          </div>
+          <div id="export-content" class="panel empty-state">
+            <p data-i18n="selectProjectFirst">Select or create a project first to inspect its export plan.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
