@@ -162,9 +162,35 @@
                 </div>
               </div>
               <div class="toolbar">
+                <select id="sb-story-provider" class="compact-select" aria-label="Story AI Engine">
+                  <option value="auto">Auto (Free LLM / Offline)</option>
+                  <option value="local_planner">Offline Planner</option>
+                  <option value="groq">Groq (Free Key)</option>
+                  <option value="gemini">Gemini (Free Key)</option>
+                  <option value="openrouter">OpenRouter (:free)</option>
+                  <option value="ollama">Ollama (Self-hosted)</option>
+                </select>
                 <button id="btn-gen-storyboard" class="btn btn-primary" type="button" data-i18n="btnGenerateStoryboard">Generate Storyboard</button>
                 <button id="btn-add-scene" class="btn btn-secondary" type="button" data-i18n="btnAddScene">+ Add Scene</button>
               </div>
+            </div>
+
+            <div id="sb-mode-banner" class="panel notice-banner hidden"></div>
+
+            <div class="panel voice-bar">
+              <div class="field">
+                <label for="sb-voice-profile" data-i18n="lblVoiceProfile">Voice Profile (Edge-TTS)</label>
+                <select id="sb-voice-profile"></select>
+              </div>
+              <div class="field compact-field">
+                <label for="sb-voice-rate" data-i18n="lblVoiceRate">Speed %</label>
+                <input id="sb-voice-rate" type="number" min="-50" max="50" value="0" />
+              </div>
+              <div class="field compact-field">
+                <label for="sb-voice-pitch" data-i18n="lblVoicePitch">Pitch Hz</label>
+                <input id="sb-voice-pitch" type="number" min="-50" max="50" value="0" />
+              </div>
+              <button id="btn-gen-all-audio" class="btn btn-secondary" type="button" data-i18n="btnGenAllVoices">Generate All Voices</button>
             </div>
 
             <div class="panel" id="sb-char-picker-panel">

@@ -14,10 +14,11 @@ from fastapi.staticfiles import StaticFiles
 
 from ai_engine.queue_manager import enqueue_scene_jobs, list_jobs, retry_job
 from ai_engine.registry import list_providers
-from audio_engine.tts import VOICE_PRESETS
-from backend.config import ASSETS_DIR, DATABASE_PATH, FRONTEND_DIR, STYLES_FILE
+from audio_engine.tts import VOICE_PRESETS, synthesize_scene_audio
+from backend.config import ASSETS_DIR, DATABASE_PATH, FRONTEND_DIR, STORAGE_DIR, STYLES_FILE
 from backend.database import get_db, init_db
 from backend.schemas import (
+    AudioGenerateRequest,
     CharacterCreate,
     CharacterUpdate,
     ProjectCreate,
@@ -29,7 +30,8 @@ from backend.schemas import (
     StoryboardRequest,
 )
 from character_studio.consistency import build_consistency_prompt, compose_scene_prompt
-from story_generator.planner import calculate_duration_plan, generate_local_storyboard
+from story_generator.llm_writer import generate_storyboard_with_provider
+from story_generator.planner import calculate_duration_plan
 from video_engine.assembler import build_export_plan, detect_ffmpeg
 
 
@@ -69,6 +71,10 @@ def _serialize_scene(row) -> dict[str, Any]:
         data["character_ids"] = json.loads(data.pop("character_ids_json", "[]"))
     except json.JSONDecodeError:
         data["character_ids"] = []
+    audio_rel = data.get("audio_path") or ""
+    sub_rel = data.get("subtitle_path") or ""
+    data["audio_url"] = f"/media/audio/{audio_rel}" if audio_rel else ""
+    data["subtitle_url"] = f"/media/audio/{sub_rel}" if sub_rel else ""
     return data
 
 
@@ -92,7 +98,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="Cartoon AI Studio API",
     description="Free-first, modular, Termux-friendly AI cartoon video creation studio.",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
@@ -118,8 +124,8 @@ def health_check() -> dict[str, Any]:
     return {
         "status": "ok",
         "app": "Cartoon AI Studio",
-        "version": "0.1.0",
-        "phase": "MVP Phase 1",
+        "version": "0.2.0",
+        "phase": "Phase 2 (LLM Story Writer + Edge-TTS Voices)",
         "database_path": str(DATABASE_PATH),
         "ffmpeg": detect_ffmpeg(),
         "counts": {
@@ -348,7 +354,7 @@ def generate_storyboard(project_id: str, payload: StoryboardRequest) -> dict[str
         characters = _fetch_characters_by_ids(conn, payload.character_ids)
         style_preset = _get_style(proj_dict["style_id"])
 
-        result = generate_local_storyboard(
+        result = generate_storyboard_with_provider(
             title=proj_dict["title"],
             idea=idea,
             target_duration_sec=int(proj_dict["target_duration_sec"]),
@@ -357,6 +363,7 @@ def generate_storyboard(project_id: str, payload: StoryboardRequest) -> dict[str
             custom_style_prompt=proj_dict["custom_style_prompt"],
             characters=characters,
             preferred_clip_sec=payload.preferred_clip_sec,
+            story_provider=payload.story_provider,
         )
 
         if payload.replace_existing:
@@ -414,6 +421,8 @@ def generate_storyboard(project_id: str, payload: StoryboardRequest) -> dict[str
 
     return {
         "generation_mode": result["generation_mode"],
+        "provider_used": result.get("provider_used", result["generation_mode"]),
+        "fallback_reason": result.get("fallback_reason", ""),
         "plan": result["plan"],
         "project": get_project(project_id),
     }
@@ -597,6 +606,103 @@ def delete_scene(scene_id: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Audio / Voice Generation (edge-tts MP3 + SRT)
+# ---------------------------------------------------------------------------
+
+def _generate_audio_for_scene_row(scene_row, project_lang: str, payload: AudioGenerateRequest) -> dict[str, Any]:
+    parts = [str(scene_row["narration"] or "").strip()]
+    if payload.include_dialogue and str(scene_row["dialogue"] or "").strip():
+        parts.append(str(scene_row["dialogue"]).strip())
+    spoken_text = " ".join(p for p in parts if p).strip()
+    if not spoken_text:
+        raise ValueError("Scene has no narration or dialogue text to speak.")
+
+    project_id = scene_row["project_id"]
+    scene_id = scene_row["id"]
+    rel_mp3 = f"{project_id}/{scene_id}.mp3"
+    rel_srt = f"{project_id}/{scene_id}.srt"
+    audio_root = STORAGE_DIR / "audio"
+    out_mp3 = audio_root / rel_mp3
+    out_srt = audio_root / rel_srt
+
+    result = synthesize_scene_audio(
+        text=spoken_text,
+        voice_profile=payload.voice_profile,
+        language=project_lang,
+        output_mp3=out_mp3,
+        output_srt=out_srt,
+        rate_percent=payload.rate_percent,
+        pitch_hz=payload.pitch_hz,
+        custom_voice=payload.custom_voice,
+    )
+
+    with get_db() as conn:
+        conn.execute(
+            "UPDATE scenes SET audio_path = ?, subtitle_path = ?, updated_at = ? WHERE id = ?",
+            (rel_mp3, rel_srt, _now(), scene_id),
+        )
+        updated = conn.execute("SELECT * FROM scenes WHERE id = ?", (scene_id,)).fetchone()
+
+    return {
+        "scene": _serialize_scene(updated),
+        "audio": {
+            **result,
+            "audio_url": f"/media/audio/{rel_mp3}",
+            "subtitle_url": f"/media/audio/{rel_srt}",
+        },
+    }
+
+
+@app.post("/api/scenes/{scene_id}/generate-audio")
+def generate_scene_audio(scene_id: str, payload: AudioGenerateRequest) -> dict[str, Any]:
+    with get_db() as conn:
+        scene_row = conn.execute("SELECT * FROM scenes WHERE id = ?", (scene_id,)).fetchone()
+        if not scene_row:
+            raise HTTPException(status_code=404, detail="Scene not found")
+        proj_row = conn.execute(
+            "SELECT language FROM projects WHERE id = ?", (scene_row["project_id"],)
+        ).fetchone()
+    project_lang = proj_row["language"] if proj_row else "en"
+    try:
+        return _generate_audio_for_scene_row(scene_row, project_lang, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Voice generation failed: {exc}") from exc
+
+
+@app.post("/api/projects/{project_id}/generate-all-audio")
+def generate_all_project_audio(project_id: str, payload: AudioGenerateRequest) -> dict[str, Any]:
+    with get_db() as conn:
+        proj_row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj_row:
+            raise HTTPException(status_code=404, detail="Project not found")
+        scene_rows = conn.execute(
+            "SELECT * FROM scenes WHERE project_id = ? ORDER BY scene_order ASC", (project_id,)
+        ).fetchall()
+    if not scene_rows:
+        raise HTTPException(status_code=400, detail="Generate or add scenes first.")
+
+    generated = 0
+    errors: list[dict[str, str]] = []
+    for row in scene_rows:
+        try:
+            _generate_audio_for_scene_row(row, proj_row["language"], payload)
+            generated += 1
+        except Exception as exc:
+            errors.append({"scene_id": row["id"], "title": row["title"], "error": str(exc)})
+
+    return {
+        "generated_count": generated,
+        "error_count": len(errors),
+        "errors": errors,
+        "project": get_project(project_id),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Generation Queue & Export Blueprint
 # ---------------------------------------------------------------------------
 
@@ -640,9 +746,11 @@ def get_export_plan(
 
 
 # ---------------------------------------------------------------------------
-# Static Frontend PWA Serving
+# Static Frontend PWA & Generated Media Serving
 # ---------------------------------------------------------------------------
 
+(STORAGE_DIR / "audio").mkdir(parents=True, exist_ok=True)
+app.mount("/media/audio", StaticFiles(directory=str(STORAGE_DIR / "audio")), name="media_audio")
 app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
 app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")

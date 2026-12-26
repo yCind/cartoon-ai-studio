@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS scenes (
     image_path TEXT NOT NULL DEFAULT '',
     video_path TEXT NOT NULL DEFAULT '',
     audio_path TEXT NOT NULL DEFAULT '',
+    subtitle_path TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -97,9 +98,12 @@ CREATE INDEX IF NOT EXISTS idx_jobs_project ON generation_jobs(project_id, creat
 
 
 def init_db() -> None:
-    """Create tables if they do not exist."""
+    """Create tables if they do not exist and apply safe Phase 2 migrations."""
     with get_db() as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(scenes)").fetchall()}
+        if "subtitle_path" not in cols:
+            conn.execute("ALTER TABLE scenes ADD COLUMN subtitle_path TEXT NOT NULL DEFAULT ''")
 
 
 @contextmanager

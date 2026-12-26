@@ -6,6 +6,5 @@ httpx>=0.27.0
 python-dotenv>=1.0.1
 python-multipart>=0.0.12
 
-# Optional free neural TTS (requires internet; pure Python)
-# Install later in Step 2 or leave uncommented if Termux installs cleanly:
-# edge-tts>=6.1.12
+# Free neural TTS (pure Python, no API key, supports AR/EN/FR + SRT subtitles)
+edge-tts>=6.1.12

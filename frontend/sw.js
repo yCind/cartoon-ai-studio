@@ -1,4 +1,4 @@
-const CACHE_NAME = "cartoon-ai-studio-v1";
+const CACHE_NAME = "cartoon-ai-studio-v2";
 const STATIC_ASSETS = ["/", "/css/styles.css", "/js/app.js", "/manifest.json", "/assets/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {

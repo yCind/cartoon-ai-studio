@@ -130,12 +130,28 @@ def run_tests() -> None:
         assert exp["width"] == 720 and exp["height"] == 1280
         assert exp["ready_to_render"] is False
 
+        # Phase 2: honest fallback when requesting groq without API key
+        fb = client.post(
+            f"/api/projects/{pid}/generate-storyboard",
+            json={"character_ids": [char["id"]], "preferred_clip_sec": 5, "story_provider": "groq"},
+        )
+        assert fb.status_code == 200
+        fb_json = fb.json()
+        assert fb_json["provider_used"] == "local_planner"
+        assert "GROQ_API_KEY" in fb_json["fallback_reason"]
+        assert fb_json["project"]["exact_duration_match"] is True
+
+        # Phase 2: voice presets include Algerian Arabic
+        assert "algerian_friendly" in voices
+        assert voices["algerian_friendly"]["edge_ar"] == "ar-DZ-AminaNeural"
+        assert voices["algerian_male"]["edge_ar"] == "ar-DZ-IsmaelNeural"
+
         # Cleanup
         assert client.delete(f"/api/projects/{pid}").status_code == 200
         assert client.delete(f"/api/characters/{char['id']}").status_code == 200
 
     tmp_dir.cleanup()
-    print("[PASS] All FastAPI, SQLite, Consistency, Queue, and Export Plan tests passed!")
+    print("[PASS] All Phase 1 & Phase 2 FastAPI, SQLite, Consistency, LLM Fallback, Voices, Queue, and Export Plan tests passed!")
 
 
 if __name__ == "__main__":

@@ -72,6 +72,15 @@ class StoryboardRequest(BaseModel):
     character_ids: list[str] = Field(default_factory=list)
     preferred_clip_sec: float = Field(default=5.0, ge=2.0, le=15.0)
     replace_existing: bool = True
+    story_provider: Literal["auto", "local_planner", "groq", "openrouter", "gemini", "ollama"] = "auto"
+
+
+class AudioGenerateRequest(BaseModel):
+    voice_profile: str = Field(default="child_neutral", max_length=80)
+    rate_percent: int = Field(default=0, ge=-50, le=50)
+    pitch_hz: int = Field(default=0, ge=-50, le=50)
+    custom_voice: str = Field(default="", max_length=80)
+    include_dialogue: bool = True
 
 
 class SceneCreate(BaseModel):

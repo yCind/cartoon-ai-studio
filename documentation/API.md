@@ -17,13 +17,19 @@ Interactive Swagger docs are automatically available at `/docs`.
 - `PATCH /api/projects/{project_id}` — Update title, style, duration, aspect ratio, resolution, language.
 - `DELETE /api/projects/{project_id}` — Delete project and its scenes/jobs.
 
-## Storyboard & Scenes
-- `POST /api/projects/{project_id}/generate-storyboard` — Generate full storyboard matching `target_duration_sec` exactly.
+## Storyboard & Individual Scene Editor
+- `POST /api/projects/{project_id}/generate-storyboard` — Generate full storyboard matching `target_duration_sec` exactly. Supports `story_provider`: `auto`, `local_planner`, `groq`, `gemini`, `openrouter`, `ollama` (honest fallback if key missing or quota hit).
 - `POST /api/projects/{project_id}/scenes` — Add a custom scene.
 - `PATCH /api/scenes/{scene_id}` — Edit an individual scene (without regenerating the project).
 - `POST /api/scenes/{scene_id}/duplicate` — Duplicate a scene.
 - `POST /api/projects/{project_id}/scenes/reorder` — Reorder scenes by ID array.
 - `DELETE /api/scenes/{scene_id}` — Delete a scene.
+
+## Voice & Audio Generation (Phase 2 — `edge-tts`)
+- `GET /api/voices` — Multilingual voice presets (English, Arabic incl. Algeria/Saudi/Egypt, French).
+- `POST /api/scenes/{scene_id}/generate-audio` — Generate MP3 audio + SRT subtitle file with adjustable `rate_percent` and `pitch_hz`.
+- `POST /api/projects/{project_id}/generate-all-audio` — Generate voice MP3 + SRT for every scene in a project.
+- `GET /media/audio/{project_id}/{filename}` — Stream generated MP3 audio or download SRT subtitles.
 
 ## Character Studio (Consistency Library)
 - `GET /api/characters` — List saved reusable characters.

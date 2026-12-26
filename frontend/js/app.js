@@ -37,6 +37,10 @@ const I18N = {
     btnGenerateStoryboard: "Generate Storyboard",
     btnAddScene: "+ Add Scene",
     lblCastCharacters: "Cast Characters for Consistency",
+    lblVoiceProfile: "Voice Profile (Edge-TTS)",
+    lblVoiceRate: "Speed %",
+    lblVoicePitch: "Pitch Hz",
+    btnGenAllVoices: "Generate All Voices",
     charactersHeading: "Character Studio",
     charactersDesc: "Save reusable original characters with locked visual identity tokens and fixed seeds across all scenes.",
     lblCharName: "Character Name",
@@ -88,6 +92,10 @@ const I18N = {
     btnGenerateStoryboard: "توليد المشاهد",
     btnAddScene: "+ إضافة مشهد",
     lblCastCharacters: "اختيار الشخصيات لثبات الشكل",
+    lblVoiceProfile: "نبرة الصوت (Edge-TTS)",
+    lblVoiceRate: "السرعة %",
+    lblVoicePitch: "الحدة Hz",
+    btnGenAllVoices: "توليد كل الأصوات",
     charactersHeading: "استوديو الشخصيات",
     charactersDesc: "احفظ شخصيات أصلية قابلة لإعادة الاستخدام مع هوية بصرية ثابتة وبذرة Seed موحدة عبر جميع المشاهد.",
     lblCharName: "اسم الشخصية",
@@ -191,15 +199,19 @@ function renderStylesSelect() {
 }
 
 function renderVoicesSelect() {
-  const select = document.getElementById("char-voice");
-  const current = select.value;
-  select.innerHTML = Object.entries(state.voices)
+  const optionsHtml = Object.entries(state.voices)
     .map(([id, v]) => {
       const label = state.lang === "ar" ? v.label_ar : v.label_en;
       return `<option value="${esc(id)}">${esc(label)}</option>`;
     })
     .join("");
-  if (current) select.value = current;
+  ["char-voice", "sb-voice-profile"].forEach((elId) => {
+    const select = document.getElementById(elId);
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = optionsHtml;
+    if (current) select.value = current;
+  });
 }
 
 async function updateDurationPreview() {
@@ -407,7 +419,16 @@ function renderStoryboard() {
         </div>
         <div class="toolbar">
           <button type="button" class="btn btn-primary btn-sm" data-save-scene="${esc(s.id)}">Save Scene</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-gen-audio="${esc(s.id)}">Generate Voice</button>
         </div>
+        ${
+          s.audio_url
+            ? `<div class="audio-box">
+                 <audio controls preload="none" src="${esc(s.audio_url)}?v=${encodeURIComponent(s.updated_at || "")}"></audio>
+                 ${s.subtitle_url ? `<a class="btn btn-ghost btn-sm" href="${esc(s.subtitle_url)}" download>SRT</a>` : ""}
+               </div>`
+            : ""
+        }
         <details>
           <summary>View Consistent AI Prompt</summary>
           <div class="code-box">${esc(s.composed_prompt)}</div>
@@ -416,6 +437,33 @@ function renderStoryboard() {
     `
     )
     .join("");
+
+  list.querySelectorAll("[data-gen-audio]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      const voiceProfile = document.getElementById("sb-voice-profile").value || "child_neutral";
+      const ratePercent = Number(document.getElementById("sb-voice-rate").value) || 0;
+      const pitchHz = Number(document.getElementById("sb-voice-pitch").value) || 0;
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      try {
+        await api(`/api/scenes/${btn.dataset.genAudio}/generate-audio`, {
+          method: "POST",
+          body: JSON.stringify({
+            voice_profile: voiceProfile,
+            rate_percent: ratePercent,
+            pitch_hz: pitchHz,
+            include_dialogue: true,
+          }),
+        });
+        await selectProject(state.activeProject.id);
+        toast("Voice MP3 & SRT generated!");
+      } catch (err) {
+        toast(err.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Generate Voice";
+      }
+    })
+  );
 
   list.querySelectorAll("[data-save-scene]").forEach((btn) =>
     btn.addEventListener("click", async () => {
@@ -700,6 +748,9 @@ document.getElementById("project-form").addEventListener("submit", async (e) => 
 
 document.getElementById("btn-gen-storyboard").addEventListener("click", async () => {
   if (!state.activeProject) return;
+  const btn = document.getElementById("btn-gen-storyboard");
+  const storyProvider = document.getElementById("sb-story-provider").value || "auto";
+  btn.disabled = true;
   try {
     const res = await api(`/api/projects/${state.activeProject.id}/generate-storyboard`, {
       method: "POST",
@@ -707,16 +758,62 @@ document.getElementById("btn-gen-storyboard").addEventListener("click", async ()
         character_ids: Array.from(state.selectedCharIds),
         preferred_clip_sec: 5,
         replace_existing: true,
+        story_provider: storyProvider,
       }),
     });
     state.activeProject = res.project;
     renderStoryboard();
+    const banner = document.getElementById("sb-mode-banner");
+    if (res.fallback_reason) {
+      banner.textContent = `Mode: ${res.provider_used} — ${res.fallback_reason}`;
+      banner.className = "panel notice-banner warn";
+    } else {
+      banner.textContent = `Generated with engine: ${res.provider_used} (${res.plan.total_planned_sec}s exact).`;
+      banner.className = "panel notice-banner";
+    }
     const listRes = await api("/api/projects");
     state.projects = listRes.projects;
     renderProjects();
     toast(`Generated ${res.plan.scene_count} scenes (${res.plan.total_planned_sec}s exact).`);
   } catch (err) {
     toast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("btn-gen-all-audio").addEventListener("click", async () => {
+  if (!state.activeProject || !state.activeProject.scenes.length) {
+    toast("Generate scenes first.", "error");
+    return;
+  }
+  const btn = document.getElementById("btn-gen-all-audio");
+  const voiceProfile = document.getElementById("sb-voice-profile").value || "child_neutral";
+  const ratePercent = Number(document.getElementById("sb-voice-rate").value) || 0;
+  const pitchHz = Number(document.getElementById("sb-voice-pitch").value) || 0;
+  btn.disabled = true;
+  btn.textContent = "Generating...";
+  try {
+    const res = await api(`/api/projects/${state.activeProject.id}/generate-all-audio`, {
+      method: "POST",
+      body: JSON.stringify({
+        voice_profile: voiceProfile,
+        rate_percent: ratePercent,
+        pitch_hz: pitchHz,
+        include_dialogue: true,
+      }),
+    });
+    state.activeProject = res.project;
+    renderStoryboard();
+    const msg = res.error_count
+      ? `Generated ${res.generated_count} voice(s), ${res.error_count} failed.`
+      : `Generated all ${res.generated_count} voice clip(s)!`;
+    toast(msg, res.error_count ? "error" : "ok");
+  } catch (err) {
+    toast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = I18N[state.lang].btnGenAllVoices;
   }
 });
 
