@@ -2,7 +2,7 @@
 set -e
 
 echo "=========================================="
-echo "  Cartoon AI Studio - Termux Setup (MVP)"
+echo "  Cartoon AI Studio - Termux Setup"
 echo "=========================================="
 
 echo "[1/5] Updating Termux packages..."
@@ -17,9 +17,14 @@ if [ ! -d ".venv" ]; then
 fi
 source .venv/bin/activate
 
-echo "[4/5] Installing lightweight Python dependencies..."
+echo "[4/5] Installing Python dependencies (Termux prebuilt wheels)..."
 pip install --upgrade pip
-pip install -r requirements.txt
+if ! pip install --prefer-binary --extra-index-url https://termux-user-repository.github.io/pypi/ -r requirements.txt; then
+  echo ""
+  echo "Fallback: installing Termux precompiled pydantic-core first..."
+  pip install --prefer-binary --extra-index-url https://termux-user-repository.github.io/pypi/ pydantic-core
+  pip install --prefer-binary -r requirements.txt
+fi
 
 echo "[5/5] Creating local .env file (if missing)..."
 if [ ! -f ".env" ]; then
