@@ -19,12 +19,10 @@ source .venv/bin/activate
 
 echo "[4/5] Installing Python dependencies (Termux prebuilt wheels)..."
 pip install --upgrade pip
-if ! pip install --prefer-binary --extra-index-url https://termux-user-repository.github.io/pypi/ -r requirements.txt; then
-  echo ""
-  echo "Fallback: installing Termux precompiled pydantic-core first..."
-  pip install --prefer-binary --extra-index-url https://termux-user-repository.github.io/pypi/ pydantic-core
-  pip install --prefer-binary -r requirements.txt
-fi
+echo " -> Installing prebuilt pydantic & pydantic-core from TUR (no Rust build)..."
+pip install --only-binary=:all: --extra-index-url https://termux-user-repository.github.io/pypi/ pydantic
+echo " -> Installing remaining pure-Python dependencies..."
+pip install -r requirements.txt
 
 echo "[5/5] Creating local .env file (if missing)..."
 if [ ! -f ".env" ]; then
